@@ -836,6 +836,36 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Trainings"
+        ],
+        "operationId": "Trainings_PostGenerateTrialDataExport",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "trainingIds",
+            "in": "query",
+            "x-nullable": true
+          },
+          {
+            "type": "integer",
+            "name": "maxRows",
+            "in": "query",
+            "format": "int32",
+            "x-nullable": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "x-nullable": true,
+            "description": "",
+            "schema": {
+              "type": "file"
+            }
+          }
+        }
       }
     },
     "/api/Trainings/summaries": {

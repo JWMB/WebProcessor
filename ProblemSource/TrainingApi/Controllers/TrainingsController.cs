@@ -38,12 +38,13 @@ namespace TrainingApi.Controllers
 
         private readonly ILogger<AggregatesController> log;
 		private readonly IMongoDatabase? database; // c'mon, stupid mix of abstract interfaces and direct calls!?!
+		private readonly ExportFullTrialsProcessor exportFullTrials;
 
 		public TrainingsController(ITrainingPlanRepository trainingPlanRepository, ITrainingRepository trainingRepository, IStatisticsProvider statisticsProvider,
             IUserRepository userRepository, ICurrentUserProvider userProvider, ITrainingUsernameService trainingUsernameService,
             IAggregationService aggregationService, IUserGeneratedDataRepositoryProviderFactory dataRepoFactory,
             ITrainingTemplateRepository trainingTemplateRepository, AiCoachAnalyzer aiAnalyzer, ILlmService llmService, ITrainingImporter importer, IMongoDatabase db,
-            ILogger<AggregatesController> logger, IMongoDatabase? database)
+            ILogger<AggregatesController> logger, IMongoDatabase? database, ExportFullTrialsProcessor exportFullTrials)
         {
             //this.trainingPlanRepository = trainingPlanRepository;
             this.trainingRepository = trainingRepository;
@@ -60,6 +61,7 @@ namespace TrainingApi.Controllers
             this.db = db;
             log = logger;
 			this.database = database;
+			this.exportFullTrials = exportFullTrials;
 		}
 
         [HttpPost]
@@ -529,6 +531,20 @@ await fetch("https://curricullm.net/api/Trainings/8591", {
             var userForFilename = (idList?.Any() == true ? await ExportFullTrialsProcessor.FindOwningUser(idList, userRepository) : null) ?? userProvider.UserOrThrow;
 			var filename = $"{(userForFilename?.Email ?? "NA").Replace(".", "_")}_{DateTime.UtcNow:yyyy-MM-dd_HH:mm}.tsv";
 			return File(System.Text.Encoding.UTF8.GetBytes(str), "text/csv", filename);
+		}
+
+        [HttpPost("trialdata")]
+		public async Task<IActionResult> PostGenerateTrialDataExport(string? trainingIds = null, int? maxRows = null)
+		{
+            if (database == null)
+                return NotFound("DB");
+
+			List<int>? idList = null;
+			if (trainingIds?.Any() == true)
+				idList = ParseIdString(trainingIds).ToList();
+
+            await exportFullTrials.Export(new ExportFullTrialsProcessor.Config { ExportFilePath = $"Manual{DateTime.UtcNow:yyyyMMdd_HH:mm}.tsv", TrainingIdFilter = idList });
+            return Ok();
 		}
 
 		[HttpGet]

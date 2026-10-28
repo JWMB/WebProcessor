@@ -31,21 +31,33 @@ namespace TrainingApi.Background
 
 		protected override async Task<BackgroundProcessorResult> ProcessInner()
 		{
+			try
+			{
+				var rowCount = await Export(config);
+				return new BackgroundProcessorResult(true, Notes: $"{rowCount} rows exported to {config.ExportFilePath}");
+			}
+			catch (Exception ex)
+			{
+				return new BackgroundProcessorResult(false, Error: ex.Message);
+			}
+		}
+
+		public async Task<int> Export(Config config)
+		{
 			var file = fileProvider.GetFileInfo(config.ExportFilePath);
 			if (file.PhysicalPath == null)
-				return new BackgroundProcessorResult(false, Error: $"No physical path available for '{config.ExportFilePath}'");
-
+				throw new Exception($"No physical path available for '{config.ExportFilePath}'");
 
 			var rows = await GetExportRows(new User { Email = "system", Role = Roles.SuperAdmin, Trainings = new() }, config.TrainingIdFilter, database);
 			if (!rows.Any())
-				return new BackgroundProcessorResult(false, Error: $"No data to export {(config.TrainingIdFilter != null ? string.Join(",", config.TrainingIdFilter) : "")}");
+				throw new Exception($"No data to export {(config.TrainingIdFilter != null ? string.Join(",", config.TrainingIdFilter) : "")}");
 
 			if (file.Name.ToLower().EndsWith(".zip"))
 				await WriteZip(rows, file.PhysicalPath);
 			else
 				await WriteTsv(rows, file.PhysicalPath);
 
-			return new BackgroundProcessorResult(true, Notes: $"{rows.Count()} rows exported to {file.PhysicalPath}");
+			return rows.Count();
 		}
 
 		public static async Task<User?> FindOwningUser(IEnumerable<int> trainingIds, IUserRepository userRepository)
@@ -55,7 +67,7 @@ namespace TrainingApi.Background
 			return allUsers.FirstOrDefault(o => o.Trainings.GetAllIds().Intersect(trainingIds).Any());
 		}
 
-		public static async Task<IEnumerable<TrialDataExportRow>> GetExportRows(User user, IEnumerable<int>? trainingIds, IMongoDatabase database, long? maxRows = null)
+		public static async Task<IEnumerable<TrialDataExportRow>> GetExportRows(User user, IEnumerable<int>? trainingIds, IMongoDatabase database, long? maxRows = null, TimeSpan? pauseBetweenChunks = null)
 		{
 			var userForFilename = user;
 
@@ -83,7 +95,7 @@ namespace TrainingApi.Background
 			var collection = database.GetCollection<ProblemSourceModule.Services.Storage.MongoDb.MongoTrainingAssociatedDocumentWrapper<Phase>>("Phase");
 
 			var all = trainingIds == null ? await collection.FindAsync(o => true) : await collection.FindAsync(o => trainingIds.Contains(o.TrainingId));
-
+			// TODO: always filter by training.Consent == true
 			var cnt = 0L;
 			var byTrainingDayAndPhase = new Dictionary<int, Dictionary<int, Dictionary<string, Phase>>>();
 			while (await all.MoveNextAsync())
@@ -116,6 +128,11 @@ namespace TrainingApi.Background
 					else
 						Console.WriteLine($"lesser {row.TrainingId} {phaseId}");
 				}
+
+				if (pauseBetweenChunks != null)
+				{
+					await Task.Delay(pauseBetweenChunks.Value);
+				}
 			}
 
 
@@ -133,6 +150,8 @@ namespace TrainingApi.Background
 							return new TrialDataExportRow(
 								trainingKV.Key,
 								training?.Username ?? "N/A",
+								training?.Gender ?? "N/A",
+								training?.BirthDate?.ToString() ?? "N/A",
 								dayKV.Key,
 								phase.Value.exercise,
 								pb.answers.LastOrDefault()?.correct == true,
@@ -193,6 +212,8 @@ namespace TrainingApi.Background
 		public record TrialDataExportRow(
 			int account_id,
 			string username,
+			string gender,
+			string birth,
 			int training_day,
 			string exercise,
 			bool correct,
