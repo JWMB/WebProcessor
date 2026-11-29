@@ -69,6 +69,11 @@ podman build -t adminapp . -f Dockerfile.web
 # podman compose up -d
 ```
 
+podman exec source_mongo_1 mongodump --db=_Training --archive --gzip > backup.gz
+rsync -Pavuz  ubuntu@safespring_sync2:/home/admin-site/backup.gz ~/source/repos/JWMB/dump/
+# mongorestore --drop --db training_backup ---gzip --archive="~/source/repos/JWMB/dump/backup.gz"
+mongorestore --verbose --nsFrom="_Training.*" --nsTo="training_backup.*" --gzip --archive=./backup.gz
+
 
 > sudo nano ProblemSource/TrainingApi/appsettings.Docker-secrets.json
 > tail -f /var/log/nginx/access.log

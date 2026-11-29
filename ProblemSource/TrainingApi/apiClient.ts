@@ -927,16 +927,16 @@ export class TrainingsClient {
         return Promise.resolve<number>(null as any);
     }
 
-    deleteDuplicates(ids: string | undefined, dryRyn: boolean | undefined): Promise<number> {
+    deleteDuplicates(ids: string | undefined, dryRun: boolean | undefined): Promise<number> {
         let url_ = this.baseUrl + "/api/Trainings/duplicates?";
         if (ids === null)
             throw new globalThis.Error("The parameter 'ids' cannot be null.");
         else if (ids !== undefined)
             url_ += "ids=" + encodeURIComponent("" + ids) + "&";
-        if (dryRyn === null)
-            throw new globalThis.Error("The parameter 'dryRyn' cannot be null.");
-        else if (dryRyn !== undefined)
-            url_ += "dryRyn=" + encodeURIComponent("" + dryRyn) + "&";
+        if (dryRun === null)
+            throw new globalThis.Error("The parameter 'dryRun' cannot be null.");
+        else if (dryRun !== undefined)
+            url_ += "dryRun=" + encodeURIComponent("" + dryRun) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_: RequestInit = {
@@ -1097,6 +1097,44 @@ export class TrainingsClient {
     }
 
     protected processPostGenerateTrialDataExport(response: Response): Promise<FileResponse | null> {
+        const status = response.status;
+        let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
+        if (status === 200 || status === 206) {
+            const contentDisposition = response.headers ? response.headers.get("content-disposition") : undefined;
+            let fileNameMatch = contentDisposition ? /filename\*=(?:(\\?['"])(.*?)\1|(?:[^\s]+'.*?')?([^;\n]*))/g.exec(contentDisposition) : undefined;
+            let fileName = fileNameMatch && fileNameMatch.length > 1 ? fileNameMatch[3] || fileNameMatch[2] : undefined;
+            if (fileName) {
+                fileName = decodeURIComponent(fileName);
+            } else {
+                fileNameMatch = contentDisposition ? /filename="?([^"]*?)"?(;|$)/g.exec(contentDisposition) : undefined;
+                fileName = fileNameMatch && fileNameMatch.length > 1 ? fileNameMatch[1] : undefined;
+            }
+            return response.blob().then(blob => { return { fileName: fileName, data: blob, status: status, headers: _headers }; });
+        } else if (status !== 200 && status !== 204) {
+            return response.text().then((_responseText) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            });
+        }
+        return Promise.resolve<FileResponse | null>(null as any);
+    }
+
+    deleteNonTrainingPlanStatesFix(): Promise<FileResponse | null> {
+        let url_ = this.baseUrl + "/api/Trainings/non-tp-states";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_: RequestInit = {
+            method: "DELETE",
+            headers: {
+                "Accept": "application/octet-stream"
+            }
+        };
+
+        return this.http.fetch(url_, options_).then((_response: Response) => {
+            return this.processDeleteNonTrainingPlanStatesFix(_response);
+        });
+    }
+
+    protected processDeleteNonTrainingPlanStatesFix(response: Response): Promise<FileResponse | null> {
         const status = response.status;
         let _headers: any = {}; if (response.headers && response.headers.forEach) { response.headers.forEach((v: any, k: any) => _headers[k] = v); };
         if (status === 200 || status === 206) {

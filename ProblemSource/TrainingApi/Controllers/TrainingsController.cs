@@ -38,14 +38,14 @@ namespace TrainingApi.Controllers
 
         private readonly ILogger<AggregatesController> log;
 		private readonly IMongoDatabase? database; // c'mon, stupid mix of abstract interfaces and direct calls!?!
-		private readonly ExportFullTrialsProcessor exportFullTrials;
+		private readonly ExportFullTrialsProcessor? exportFullTrials;
 
 		public TrainingsController(ITrainingPlanRepository trainingPlanRepository, ITrainingRepository trainingRepository, IStatisticsProvider statisticsProvider,
             IUserRepository userRepository, ICurrentUserProvider userProvider, ITrainingUsernameService trainingUsernameService,
             IAggregationService aggregationService, IUserGeneratedDataRepositoryProviderFactory dataRepoFactory,
             ITrainingTemplateRepository trainingTemplateRepository, AiCoachAnalyzer aiAnalyzer, ILlmService llmService, ITrainingImporter importer, IMongoDatabase db,
             ILogger<AggregatesController> logger, IMongoDatabase? database, ExportFullTrialsProcessor exportFullTrials)
-        {
+		{
             //this.trainingPlanRepository = trainingPlanRepository;
             this.trainingRepository = trainingRepository;
             this.statisticsProvider = statisticsProvider;
@@ -61,8 +61,8 @@ namespace TrainingApi.Controllers
             this.db = db;
             log = logger;
 			this.database = database;
-			this.exportFullTrials = exportFullTrials;
-		}
+            this.exportFullTrials = exportFullTrials;
+        }
 
         [HttpPost]
         public async Task<string> Post(TrainingCreateDto dto)
@@ -432,16 +432,22 @@ await fetch("https://curricullm.net/api/Trainings/8591", {
         }
 
         [HttpDelete("duplicates")]
-        public async Task<int> DeleteDuplicates(string ids, bool dryRyn = true)
+        public async Task<int> DeleteDuplicates(string ids, bool dryRun = true)
         {
             var idList = ParseIdString(ids);
-			idList = GetTrainingsWithAccess(userProvider.UserOrThrow, idList);
+			if (idList.Any() == false && userProvider.UserOrThrow.Role.Contains("Admin"))
+				idList = db.GetCollection<ProblemSourceModule.Services.Storage.MongoDb.MongoDocumentWrapper<Training>>(nameof(Training)).Find(o => true)
+					.Project(o => o.Document.Id).ToList();
+            else
+    			idList = GetTrainingsWithAccess(userProvider.UserOrThrow, idList);
+
 			var total = 0;
-            
-            foreach (var id in idList)
+            foreach (var (id, index) in idList.Select((o, i) => (o, i)))
             {
                 var toDelete = await CleanupDuplicates.FindDuplicateTrainingData(id, db);
-    			total += await CleanupDuplicates.DeleteDuplicateData(db, toDelete, dryRyn);
+    			total += await CleanupDuplicates.DeleteDuplicateData(db, toDelete, dryRun);
+                if (index % 100 == 0)
+                    Console.WriteLine($"Index: {index} / {idList.Count()}");
 			}
             return total;
 		}
@@ -538,6 +544,8 @@ await fetch("https://curricullm.net/api/Trainings/8591", {
 		{
             if (database == null)
                 return NotFound("DB");
+			if (exportFullTrials == null)
+				return NotFound("exportFullTrials");
 
 			List<int>? idList = null;
 			if (trainingIds?.Any() == true)
@@ -545,6 +553,47 @@ await fetch("https://curricullm.net/api/Trainings/8591", {
 
             await exportFullTrials.Export(new ExportFullTrialsProcessor.Config { ExportFilePath = $"Manual{DateTime.UtcNow:yyyyMMdd_HH:mm}.tsv", TrainingIdFilter = idList });
             return Ok();
+		}
+
+		[AtLeastRole(Roless.Admin)]
+        [HttpDelete("non-tp-states")]
+        public async Task<IActionResult> DeleteNonTrainingPlanStatesFix()
+        {
+            /*
+			(await fetch("https://curricullm.net/api/Trainings/non-tp-states", {
+			    "credentials": "include", "method": "DELETE", "mode": "cors", "headers": { "Accept": "application/json" }
+			})).json()
+            */
+
+            var trainings = await trainingRepository.GetAll();
+            var trainingSummaries = MongoGetSummariesSlim();
+            var relevant = trainingSummaries.Values.Where(o => o.LastLogin > new DateTimeOffset(2026, 11, 6, 0, 0, 0, TimeSpan.Zero)).ToList();
+
+            var relevantIds = relevant.Select(o => o.Id).ToList();
+            var tpNames = trainings.Where(o => relevantIds.Contains(o.Id)).Select(o => o.TrainingPlanName).Distinct().ToList();
+
+            var trainingById = trainings.GroupBy(o => o.Id).ToDictionary(o => o.Key, o => o.First());
+			foreach (var summary in relevant)
+            {
+                var drf = dataRepoFactory.Create(summary.Id);
+                var stats = await drf.PhaseStatistics.GetAll();
+
+                var nonstandard = stats.Where(o => o.exercise.ToLower().StartsWith("wm_") || o.exercise.ToLower().StartsWith("flag") || o.exercise.ToLower().StartsWith("qna")).ToList();
+                if (nonstandard.Any())
+                {
+					var t = trainingById.TryGetValue(summary.Id, out var v) ? v : null;
+					var userStats = await drf.UserStates.GetAll();
+
+                    var gameIds = nonstandard.Select(o => o.exercise).ToList();
+					var us = userStats.First(); //.OrderBy(o => o.)
+                    var toDelete = us.exercise_stats.gameRuns.Where(o => gameIds.Contains(o.gameId)).ToList();
+                    Console.WriteLine($"{summary.Id} {t.Username} {userStats.Count()} {toDelete.Count}"); // {string.Join(",", s)}");
+				}
+
+                //var s = stats.Select(o => o.exercise).Distinct().ToList();
+            }
+			// WM_circle,QnA,WM_crush,flags
+			return Ok(new { Count = relevant.Count, TPs = tpNames });
 		}
 
 		[HttpGet]
@@ -658,6 +707,22 @@ await fetch("https://curricullm.net/api/Trainings/8591", {
             }).ToList();
 		}
 
+        private Dictionary<int, TrainingSummary> MongoGetSummariesSlim()
+        {
+			return db.GetCollection<ProblemSourceModule.Services.Storage.MongoDb.MongoTrainingAssociatedDocumentWrapper<TrainingSummary>>(nameof(TrainingSummary))
+				.Find(o => true)
+				.Project(o => new { Id = o.TrainingId, o.Document.FirstLogin, o.Document.LastLogin, o.Document.TrainedDays })
+				.ToList()
+				.GroupBy(o => o.Id)
+				.ToDictionary(o =>
+					o.Key,
+					o =>
+					{
+                        var item = o.OrderByDescending(o => o.TrainedDays).ThenByDescending(o => o.LastLogin).First();
+                        return new TrainingSummary { Id = o.Key, FirstLogin = item.FirstLogin, LastLogin = item.LastLogin, TrainedDays = item.TrainedDays };
+					});
+		}
+
 		[AtLeastRole(Roless.Admin)]
 		[HttpGet]
         [Route("alltrainings")]
@@ -671,18 +736,8 @@ await fetch("https://curricullm.net/api/Trainings/8591", {
             */
             var users = db.GetCollection<ProblemSourceModule.Services.Storage.MongoDb.MongoDocumentWrapper<User>>(nameof(User)).Find(o => true).Project(o => new { o.Document.Email, o.Document.Trainings }).ToList();
 
-            var trainingSummaries = db.GetCollection<ProblemSourceModule.Services.Storage.MongoDb.MongoTrainingAssociatedDocumentWrapper<TrainingSummary>>(nameof(TrainingSummary))
-                .Find(o => true)
-                .Project(o => new { Id = o.TrainingId, o.Document.FirstLogin, o.Document.LastLogin, o.Document.TrainedDays })
-                .ToList()
-                .GroupBy(o => o.Id)
-                .ToDictionary(o =>
-                    o.Key,
-                    o =>
-                    {
-                        return o.OrderByDescending(o => o.TrainedDays).ThenByDescending(o => o.LastLogin).First();
-                    });
-            var trainings = db.GetCollection<ProblemSourceModule.Services.Storage.MongoDb.MongoDocumentWrapper<Training>>(nameof(Training)).Find(o => true)
+            var trainingSummaries = MongoGetSummariesSlim();
+			var trainings = db.GetCollection<ProblemSourceModule.Services.Storage.MongoDb.MongoDocumentWrapper<Training>>(nameof(Training)).Find(o => true)
                 .Project(o => new { o.Document.Id, o.Document.Username, o.Document.TrainingPlanName }).ToList();
 
             var grouped = trainings.GroupBy(o => o.Id);

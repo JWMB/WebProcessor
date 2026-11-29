@@ -740,7 +740,7 @@
           },
           {
             "type": "boolean",
-            "name": "dryRyn",
+            "name": "dryRun",
             "in": "query",
             "default": true,
             "x-nullable": false
@@ -857,6 +857,23 @@
             "x-nullable": true
           }
         ],
+        "responses": {
+          "200": {
+            "x-nullable": true,
+            "description": "",
+            "schema": {
+              "type": "file"
+            }
+          }
+        }
+      }
+    },
+    "/api/Trainings/non-tp-states": {
+      "delete": {
+        "tags": [
+          "Trainings"
+        ],
+        "operationId": "Trainings_DeleteNonTrainingPlanStatesFix",
         "responses": {
           "200": {
             "x-nullable": true,
