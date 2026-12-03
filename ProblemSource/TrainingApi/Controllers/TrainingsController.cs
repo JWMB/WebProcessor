@@ -44,7 +44,7 @@ namespace TrainingApi.Controllers
             IUserRepository userRepository, ICurrentUserProvider userProvider, ITrainingUsernameService trainingUsernameService,
             IAggregationService aggregationService, IUserGeneratedDataRepositoryProviderFactory dataRepoFactory,
             ITrainingTemplateRepository trainingTemplateRepository, AiCoachAnalyzer aiAnalyzer, ILlmService llmService, ITrainingImporter importer, IMongoDatabase db,
-            ILogger<AggregatesController> logger, IMongoDatabase? database, ExportFullTrialsProcessor exportFullTrials)
+            ILogger<AggregatesController> logger, IMongoDatabase? database, ExportFullTrialsProcessor? exportFullTrials)
 		{
             //this.trainingPlanRepository = trainingPlanRepository;
             this.trainingRepository = trainingRepository;

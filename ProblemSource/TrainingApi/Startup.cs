@@ -78,7 +78,8 @@ namespace TrainingApi
 			startupLogging.ConfigureServices(services, env);
 
             services.AddHostedService<TimedHostedService>();
-            services.AddSingleton<IBackgroundProcessor, ExportFullTrialsProcessor>();
+			services.AddSingleton<ExportFullTrialsProcessor>();
+			services.AddSingleton<IBackgroundProcessor, ExportFullTrialsProcessor>();
 			services.AddSingleton<IBackgroundProcessor, CleanupDuplicates>();
 
 			services.AddSingleton<IFileProvider>(sp =>
