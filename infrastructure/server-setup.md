@@ -17,7 +17,7 @@ Host safespring_sync2
 # rsync -Pavuz --exclude '**/bin/*' --exclude '**/obj/*' --exclude 'node_modules/*' --exclude '.svelte-kit/output/*' ./* ubuntu@safespring_sync2:/home/ubuntu/source
 ### WAIT, we moved to user admin_site!!
 
-rsync -Pavuz --exclude '**/bin/*' --exclude '**/obj/*' --exclude '.env.local' --exclude 'node_modules/*' --exclude '.svelte-kit/output/*' ~/source/repos/JWMB/WebProcessor/* ubuntu@safespring_sync2:/home/admin-site/source
+rsync -Pavuz --exclude '**/bin/*' --exclude '**/obj/*' --exclude '.env.local' --exclude 'node_modules/*' --exclude '.svelte-kit/output/*' ~/source/repos/JWMB/WebProcessor/* ubuntu@safespring_sync3:/home/admin-site/source
 
 su - admin-site
 cd source; podman build -t trainingapi . -f Dockerfile; podman build -t adminapp . -f Dockerfile.web
@@ -127,12 +127,13 @@ WantedBy=multi-user.target
 # worked, but only when ubuntu user was logged in ("active login session")
 # create a different user with lower permissions and try to use that instead
 
-sudo adduser admin-site
-sudo loginctl enable-linger admin-site
-sudo mkdir /home/admin-site/source
-sudo chmod o+x /home/admin-site/
-sudo chown admin-site:ubuntu /home/admin-site/source
-sudo chmod g+rwx /home/admin-site/source
+USERNAME=admin-site
+sudo adduser ${USERNAME}
+sudo loginctl enable-linger ${USERNAME}
+sudo mkdir /home/${USERNAME}/source
+sudo chmod o+x /home/${USERNAME}/
+sudo chown ${USERNAME}:ubuntu /home/${USERNAME}/source
+sudo chmod g+rwx /home/${USERNAME}/source
 
 # su admin-site
 # su - admin-site

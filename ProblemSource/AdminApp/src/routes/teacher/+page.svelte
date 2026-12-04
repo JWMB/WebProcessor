@@ -240,6 +240,16 @@
 	<div>
 		For questions and bug reports, email us at <a href="mailto:vektorproject2026@gmail.com">vektorproject2026@gmail.com</a>
 	</div>
+	<div>
+	<div style="font:bold; font-size: large;">
+	<p></p>
+	<p>
+		⚠️The Vektor study will be moving to a new site after the pilot. Link will be available soon!
+		<br/>
+		⚠️This site will remain, with focus on students above grade 1.  A forum for discussing this version of the app has been added <a href="https://forum.curricullm.org">here</a>
+	</p>
+	</div>
+	</div>
 	</div>
 	{#if groups}
 		(Total: {groups.map(o => o.summaries.length).reduce((p, c) => p + c, 0)} created, {groups.map(o => o.summaries.filter(p => p.trainedDays > 0).length).reduce((p, c) => p + c, 0)} started)
