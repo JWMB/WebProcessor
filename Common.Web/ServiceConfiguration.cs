@@ -10,15 +10,15 @@ namespace Common.Web
 {
     public static class ServiceConfiguration
     {
-        public static void ConfigureProcessingPipelineServices(IServiceCollection services, IEnumerable<IPluginModule> pluginModules)
+        public static void ConfigureProcessingPipelineServices(IServiceCollection services, IConfiguration config, IEnumerable<IPluginModule> pluginModules)
         {
             services.AddSingleton<ITableClientFactory, TableClientFactory>(); //(sp => new TableClientFactory("vektor")
-            services.AddSingleton<IDataSink, AzureTableLogSink>();
+            services.AddSingleton<IDataSink, NullDataSink>();
             services.AddSingleton<IProcessingMiddlewarePipelineRepository, ProcessingPipelineRepository>();
             services.AddSingleton<SinkProcessingMiddleware>();
 
             foreach (var plugin in pluginModules)
-                plugin.ConfigureServices(services);
+                plugin.ConfigureServices(services, config);
         }
 
         public static void ConfigurePlugins(IApplicationBuilder app, IEnumerable<IPluginModule> pluginModules)
@@ -28,27 +28,6 @@ namespace Common.Web
 
             foreach (var plugin in pluginModules)
                 plugin.Configure(app);
-        }
-
-        public static void ConfigureApplicationInsights(IApplicationBuilder app, IConfiguration config, bool isDevelopment)
-        {
-            var aiConn = config.GetValue("ApplicationInsights:ConnectionString", "");
-            if (aiConn == "SECRET" || aiConn == string.Empty)
-            {
-                if (isDevelopment == false)
-                    throw new ArgumentException("InstrumentationKey not set");
-            }
-            else
-            {
-                var telemetryConfig = app.ApplicationServices.GetService<TelemetryConfiguration>();
-                if (telemetryConfig != null)
-                {
-                    telemetryConfig.ConnectionString = aiConn;
-                    var telemetry = new TelemetryClient(telemetryConfig);
-                    telemetry.TrackEvent("Application start");
-                    telemetry.TrackTrace("Trace Application start");
-                }
-            }
         }
     }
 }
