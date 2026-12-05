@@ -1,4 +1,4 @@
-﻿using CsvHelper.Configuration;
+﻿using CsvHelper;
 using System.Collections;
 
 namespace TrainingApi.Services
@@ -15,8 +15,8 @@ namespace TrainingApi.Services
 		{
 			using var stream = new MemoryStream();
 			using var writer = new StreamWriter(stream);
-			var config = new CsvConfiguration(System.Globalization.CultureInfo.InvariantCulture) { NewLine = "\n", Delimiter = "\t" };
-			using var csvWriter = new CsvHelper.CsvWriter(writer, config);
+			var config = new CsvWriterOptions { NewLine = "\n", Separator= '\t' };
+			using var csvWriter = CsvWriter.Create(writer, config);
 			Write(items, csvWriter);
 
 			stream.Position = 0;
@@ -27,7 +27,7 @@ namespace TrainingApi.Services
 		public static void Write<T>(IEnumerable<T> rows, Stream stream)
 		{
 			using var writer = new StreamWriter(stream);
-			using var csvWriter = new CsvHelper.CsvWriter(writer, DefaultConfig);
+			using var csvWriter = CsvWriter.Create(writer, DefaultConfig);
 			Write(rows, csvWriter);
 		}
 
@@ -36,7 +36,7 @@ namespace TrainingApi.Services
 		//	using var csvWriter = new CsvHelper.CsvWriter(writer, DefaultConfig);
 		//}
 
-		public static CsvConfiguration DefaultConfig => new CsvConfiguration(System.Globalization.CultureInfo.InvariantCulture) { NewLine = "\n", Delimiter = "\t" };
+		public static CsvWriterOptions DefaultConfig => new CsvWriterOptions { NewLine = "\n", Separator = '\t' };
 
 		public static void Write<T>(IEnumerable<T> rows, CsvHelper.CsvWriter writer)
 		{
@@ -63,12 +63,12 @@ namespace TrainingApi.Services
 				var headings = kvs.SelectMany(o => o.Select(p => p.Key)).Distinct().ToList();
 				foreach (var heading in headings)
 					writer.WriteField(heading); // changeHeader?.Invoke(heading) ?? 
-				writer.NextRecord();
+				writer.EndRecord();
 				foreach (var item in kvs)
 				{
 					foreach (var heading in headings)
 						writer.WriteField(item.FirstOrDefault(o => o.Key == heading).Value);
-					writer.NextRecord();
+					writer.EndRecord();
 				}
 			}
 			else

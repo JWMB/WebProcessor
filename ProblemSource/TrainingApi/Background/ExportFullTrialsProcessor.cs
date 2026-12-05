@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.FileProviders;
+﻿using CsvHelper;
+using Microsoft.Extensions.FileProviders;
 using MongoDB.Driver;
 using ProblemSource.Models.Aggregates;
 using ProblemSourceModule.Models;
@@ -186,7 +187,7 @@ namespace TrainingApi.Background
 			{
 				using var innerStream = new MemoryStream();
 				using var writer = new StreamWriter(innerStream);
-				using var csvWriter = new CsvHelper.CsvWriter(writer, TablularDataHelpers.DefaultConfig);
+				using var csvWriter = CsvWriter.Create(writer, TablularDataHelpers.DefaultConfig);
 				TablularDataHelpers.Write(rows, csvWriter);
 				await writer.FlushAsync();
 				await innerStream.FlushAsync();

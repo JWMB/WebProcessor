@@ -21,25 +21,25 @@ namespace ProblemSourceModule.Services.TrainingAnalyzers
 			this.httpClientFactory = httpClientFactory;
 		}
 
-		public static List<T> ReadAnonymous<T>(T instance, string data, bool hasHeader = true, string delimiter = "\t")
-		{
-			using var reader = new StringReader(data);
-			using var csvReader = new CsvReader(reader, new CsvHelper.Configuration.CsvConfiguration(System.Globalization.CultureInfo.InvariantCulture)
-			{
-				HasHeaderRecord = hasHeader,
-				Delimiter = delimiter,
-				MissingFieldFound = args => { }
-			});
-			return csvReader.GetRecords(instance).ToList();
-		}
+		//public static List<T> ReadAnonymous<T>(T instance, string data, bool hasHeader = true, string delimiter = "\t")
+		//{
+		//	using var reader = new StringReader(data);
+		//	using var csvReader = CsvReader.Create(reader, new CsvReaderOptions
+		//	{
+		//		HasHeader = hasHeader,
+		//		Separator = delimiter[0],
+		//		MissingField = CsvMissingFieldHandling.ReturnEmpty
+		//	});
+		//	return csvReader.GetRecords(instance).ToList();
+		//}
 		public static List<T> Read<T>(string data, bool hasHeader = true, string delimiter = "\t")
 		{
 			using var reader = new StringReader(data);
-			using var csvReader = new CsvReader(reader, new CsvHelper.Configuration.CsvConfiguration(System.Globalization.CultureInfo.InvariantCulture)
+			using var csvReader = CsvReader.Create(reader, new CsvReaderOptions
 			{
-				HasHeaderRecord = hasHeader,
-				Delimiter = delimiter,
-				MissingFieldFound = args => { }
+				HasHeader = hasHeader,
+				Separator = delimiter[0],
+				MissingField = CsvMissingFieldHandling.ReturnEmpty
 			});
 			return csvReader.GetRecords<T>().ToList();
 		}
@@ -101,8 +101,11 @@ npals	Math	10-pals and other variants (5-pals on lower levels, 15-pals later on 
 addsub	Math	simple addition/subtraction under time pressure
 """;
 			}
-			replacements["exerciseDescriptions"] = ReadAnonymous(new { id = "", type = "", description = "" }, exerciseCsv);
+			replacements["exerciseDescriptions"] = Read<ExerciseDescription>(exerciseCsv);
 		}
+
+		//[CsvRecord]
+		public record ExerciseDescription(string id, string type, string description);
 
 		public static string ListToMarkdownTable(List<List<string>> table)
 			=> string.Join("\n", new[] { "-------", string.Join("\n", table.Select(o => string.Join("\t", o))), "--------" });
