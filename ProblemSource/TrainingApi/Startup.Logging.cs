@@ -65,25 +65,25 @@ namespace TrainingApi
 				item.Configure(app);
 		}
 
-		private void AddAppInsights(IServiceCollection services)
-		{
-			services.AddLogging(builder =>
-			{
-				builder.AddApplicationInsights(); // AddAzureWebAppDiagnostics
-			});
+		//private void AddAppInsights(IServiceCollection services)
+		//{
+		//	services.AddLogging(builder =>
+		//	{
+		//		builder.AddApplicationInsights(); // AddAzureWebAppDiagnostics
+		//	});
 
-			services.Configure<TelemetryConfiguration>(telemetryConfiguration =>
-			{
-				var builder = telemetryConfiguration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
-				telemetryConfiguration.DefaultTelemetrySink.TelemetryProcessorChainBuilder
-					.UseAdaptiveSampling(maxTelemetryItemsPerSecond: 5, excludedTypes: "Trace;Request;Exception");
-			});
-			services.AddApplicationInsightsTelemetry(new ApplicationInsightsServiceOptions
-			{
-				EnableAdaptiveSampling = false,
-			});
-			services.AddSingleton<ITelemetryInitializer, UserInformationTelemetryInitializer>();
-		}
+		//	services.Configure<TelemetryConfiguration>(telemetryConfiguration =>
+		//	{
+		//		var builder = telemetryConfiguration.DefaultTelemetrySink.TelemetryProcessorChainBuilder;
+		//		telemetryConfiguration.DefaultTelemetrySink.TelemetryProcessorChainBuilder
+		//			.UseAdaptiveSampling(maxTelemetryItemsPerSecond: 5, excludedTypes: "Trace;Request;Exception");
+		//	});
+		//	services.AddApplicationInsightsTelemetry(new ApplicationInsightsServiceOptions
+		//	{
+		//		EnableAdaptiveSampling = false,
+		//	});
+		//	services.AddSingleton<ITelemetryInitializer, UserInformationTelemetryInitializer>();
+		//}
 
 		private void ConfigureApplicationInsights(IApplicationBuilder app)
 		{
