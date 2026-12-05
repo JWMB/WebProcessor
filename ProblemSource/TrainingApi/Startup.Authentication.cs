@@ -59,6 +59,7 @@ namespace TrainingApi
 						// when from swagger and localhost
 						var autologin = referer?.AbsolutePath.Contains("/swagger/") == true
 							|| referer?.AbsoluteUri.StartsWith("http://localhost:") == true
+							|| referer?.AbsoluteUri.StartsWith("https://localhost:") == true
 							|| referer == null;
 
 						Console.WriteLine($"referer={referer}, autologin={autologin}");
