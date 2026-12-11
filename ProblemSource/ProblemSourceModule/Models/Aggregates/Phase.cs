@@ -6,14 +6,31 @@ namespace ProblemSource.Models.Aggregates
     public class Phase
     {
         //public string uuid { get; set; }
-        
+        [Obsolete("Remnant from 2012")]
 		public int id { get; set; }
+        /// <summary>
+        /// Training session counter (normally one session per weekday)
+        /// </summary>
         public int training_day { get; set; }
+        /// <summary>
+        /// id of game/test/exercise in training plan
+        /// </summary>
         public string exercise { get; set; } = string.Empty;
+        /// <summary>
+        /// Should be an enum - currently GUIDE (practice) or TEST (actual training)
+        /// </summary>
         public string phase_type { get; set; } = string.Empty;
+        /// <summary>
+        /// Unix timestamp when phase started
+        /// </summary>
         public long time { get; set; }
+        [Obsolete]
         public int sequence { get; set; }
-        public List<Problem> problems { get; set; } = new(); 
+		/// <summary>
+		/// Problems presented to the user (and their Answers) 
+		/// </summary>
+		public List<Problem> problems { get; set; } = new();
+        [Obsolete("Aggregated data - should be removable")]
         public UserTest? user_test { get; set; }
 
 		public string CompoundId { get; set; } = "";

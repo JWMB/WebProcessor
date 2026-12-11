@@ -27,6 +27,10 @@ namespace ProblemSource.Models
         //object syncInfo { get; set; }
     }
 
+    /// <summary>
+    /// State with aggregated training data for quick lookup of training history / islands ("planets") visited
+    /// Also client-specific data such as Vektor crystals, items, avatar settings
+    /// </summary>
     public class UserGeneratedState : IUserGeneratedState
     {
         public ExerciseStats exercise_stats { get; set; } = new();

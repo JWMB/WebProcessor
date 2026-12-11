@@ -4,14 +4,31 @@ namespace ProblemSource.Models.Aggregates
 {
     public class Problem
     {
+        [Obsolete("Remnant from 2012")]
         public int id { get; set; }
-        public int phase_id { get; set; }
+		[Obsolete("Remnant from 2012")]
+		public int phase_id { get; set; }
+        /// <summary>
+        /// Difficulty level of the problem
+        /// </summary>
         public decimal level { get; set; }
 
+        /// <summary>
+        /// Unix timestamp - when presented to user
+        /// </summary>
         public long time { get; set; }
+        /// <summary>
+        /// Stimulus type, for helping parsing the <see cref="problem_string"/>
+        /// </summary>
         public string problem_type { get; set; } = string.Empty;
+        /// <summary>
+        /// Compact rendition of the parameters of the stimulus
+        /// </summary>
         public string problem_string { get; set; } = string.Empty;
 
+        /// <summary>
+        /// User might have done several attempts at responding to the same stimulus
+        /// </summary>
         public List<Answer> answers { get; set; } = new();
 
         public static Problem Create(NewProblemLogItem newProblem)

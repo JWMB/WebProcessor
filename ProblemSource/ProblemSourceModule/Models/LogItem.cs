@@ -3,7 +3,10 @@ using Newtonsoft.Json;
 
 namespace ProblemSource.Models
 {
-    public class LogItem
+	/// <summary>
+	/// This (and inheriting types) are the main training information components in the DTOs coming from the client
+	/// </summary>
+	public class LogItem
     {
         public string className { get; set; } = "";
         public long time { get; set; }
